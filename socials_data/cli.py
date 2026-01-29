@@ -1,6 +1,7 @@
 import click
 from socials_data.core.manager import PersonalityManager
 from socials_data.core.processor import TextDataProcessor
+from socials_data.core.database import DatabaseBuilder
 import os
 
 @click.group()
@@ -78,6 +79,26 @@ def generate_qa(personality_id):
 
     click.echo(f"Generating Q&A for {personality_id}...")
     processor.generate_qa_only(personality_dir)
+
+@main.command(name="build-db")
+@click.argument("personality_id")
+def build_db(personality_id):
+    """Build a SQLite database from processed data."""
+    manager = PersonalityManager()
+    try:
+        manager.get_metadata(personality_id)
+    except FileNotFoundError:
+        click.echo(f"Error: Personality '{personality_id}' not found.")
+        return
+
+    personality_dir = manager.base_dir / personality_id
+    builder = DatabaseBuilder(personality_dir)
+
+    click.echo(f"Building database for {personality_id}...")
+    try:
+        builder.build()
+    except Exception as e:
+        click.echo(f"Error building database: {e}")
 
 if __name__ == "__main__":
     main()

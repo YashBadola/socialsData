@@ -1,6 +1,7 @@
 import click
 from socials_data.core.manager import PersonalityManager
 from socials_data.core.processor import TextDataProcessor
+from socials_data.db_builder import build_database
 import os
 
 @click.group()
@@ -78,6 +79,16 @@ def generate_qa(personality_id):
 
     click.echo(f"Generating Q&A for {personality_id}...")
     processor.generate_qa_only(personality_dir)
+
+@main.command(name="build-db")
+@click.option("--output", default="socials_data/philosophers.db", help="Path to the output SQLite database.")
+def build_db(output):
+    """Build a consolidated SQLite database from all personalities."""
+    try:
+        build_database(output_path=output)
+        click.echo(f"Successfully built database at {output}")
+    except Exception as e:
+        click.echo(f"Error building database: {e}")
 
 if __name__ == "__main__":
     main()

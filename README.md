@@ -48,7 +48,8 @@ Each personality directory must contain:
     *   It iterates through `raw/`.
     *   It converts different formats (currently Text) into a unified text stream (`processed/data.jsonl`).
     *   If `OPENAI_API_KEY` is set and a `system_prompt` is defined, it generates **synthetic Instruction/Response pairs** (`processed/qa.jsonl`) using an LLM.
-3.  **Access**: Users load the data using the Python API.
+3.  **Aggregation** (Optional): Run `socials-data build-db` to create a structured SQLite database of all personalities.
+4.  **Access**: Users load the data using the Python API or query the database directly.
 
 ## Usage
 
@@ -89,6 +90,12 @@ socials-data process elon_musk --skip-qa
 socials-data generate-qa elon_musk
 ```
 *Generates Q&A pairs from existing `processed/data.jsonl`.*
+
+**Build Database:**
+```bash
+socials-data build-db
+```
+*Aggregates all processed data into a SQLite database (`socials_data/philosophers.db`) with tables for `personalities`, `sources`, `documents`, and `interactions`.*
 
 ### Python API
 

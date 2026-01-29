@@ -2,6 +2,7 @@ import click
 from socials_data.core.manager import PersonalityManager
 from socials_data.core.processor import TextDataProcessor
 import os
+import json
 
 @click.group()
 def main():
@@ -78,6 +79,91 @@ def generate_qa(personality_id):
 
     click.echo(f"Generating Q&A for {personality_id}...")
     processor.generate_qa_only(personality_dir)
+
+@main.command(name="init-db")
+def init_db():
+    """Initialize the SQLite database."""
+    from socials_data.core.database import DatabaseManager
+    db = DatabaseManager()
+    try:
+        db.init_db()
+        click.echo(f"Database initialized at {db.db_path}")
+    except Exception as e:
+        click.echo(f"Error initializing database: {e}")
+
+@main.command(name="sync-db")
+@click.argument("personality_id")
+def sync_db(personality_id):
+    """Sync processed data to the SQLite database."""
+    from socials_data.core.database import DatabaseManager
+
+    manager = PersonalityManager()
+
+    with DatabaseManager() as db:
+        if personality_id.lower() == "all":
+            pids = manager.list_personalities()
+        else:
+            pids = [personality_id]
+
+        for pid in pids:
+            try:
+                meta = manager.get_metadata(pid)
+                click.echo(f"Syncing {pid}...")
+
+                # Sync personality info
+                db.add_personality(
+                    pid,
+                    meta.get("name"),
+                    meta.get("description"),
+                    meta.get("system_prompt"),
+                    meta.get("sources")
+                )
+
+                # Clear old data
+                db.clear_personality_data(pid)
+
+                personality_dir = manager.base_dir / pid
+                processed_dir = personality_dir / "processed"
+
+                # Sync chunks
+                data_file = processed_dir / "data.jsonl"
+                if data_file.exists():
+                    chunks_batch = []
+                    with open(data_file, "r") as f:
+                        for line in f:
+                            try:
+                                record = json.loads(line)
+                                chunks_batch.append((pid, record.get("source"), record.get("text")))
+                            except json.JSONDecodeError as e:
+                                click.echo(f"Warning: JSON decode error in data.jsonl: {e}")
+                                continue
+                    if chunks_batch:
+                        db.add_chunks_batch(chunks_batch)
+                    click.echo(f"  - Synced {len(chunks_batch)} data chunks.")
+
+                # Sync QA
+                qa_file = processed_dir / "qa.jsonl"
+                if qa_file.exists():
+                    qa_batch = []
+                    with open(qa_file, "r") as f:
+                        for line in f:
+                            try:
+                                record = json.loads(line)
+                                qa_batch.append((
+                                    pid,
+                                    record.get("source"),
+                                    record.get("instruction"),
+                                    record.get("response")
+                                ))
+                            except json.JSONDecodeError as e:
+                                click.echo(f"Warning: JSON decode error in qa.jsonl: {e}")
+                                continue
+                    if qa_batch:
+                        db.add_qa_pairs_batch(qa_batch)
+                    click.echo(f"  - Synced {len(qa_batch)} QA pairs.")
+
+            except Exception as e:
+                click.echo(f"Error syncing {pid}: {e}")
 
 if __name__ == "__main__":
     main()

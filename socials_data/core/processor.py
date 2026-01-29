@@ -138,12 +138,21 @@ class TextDataProcessor(DataProcessor):
 
             # Basic cleaning: collapse multiple newlines, strip whitespace
             # This can be made more sophisticated
-            lines = [line.strip() for line in text.splitlines() if line.strip()]
-            cleaned_text = "\n".join(lines)
+            # lines = [line.strip() for line in text.splitlines() if line.strip()]
+            # cleaned_text = "\n".join(lines)
+
+            # Split by double newlines to preserve paragraph/proposition structure
+            chunks = [chunk.strip() for chunk in text.split("\n\n") if chunk.strip()]
+
+            # Normalize whitespace within chunks
+            cleaned_chunks = []
+            for chunk in chunks:
+                lines = [line.strip() for line in chunk.splitlines() if line.strip()]
+                cleaned_chunks.append("\n".join(lines))
 
             # Simple chunking if text is too large could be added here
-            # For now, we return the whole cleaned text as one chunk
-            return cleaned_text
+            # For now, we return the chunks list
+            return cleaned_chunks
         except Exception as e:
             print(f"Error processing {file_path}: {e}")
             return None

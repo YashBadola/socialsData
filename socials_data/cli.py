@@ -1,6 +1,7 @@
 import click
 from socials_data.core.manager import PersonalityManager
 from socials_data.core.processor import TextDataProcessor
+from socials_data.core.database import SocialsDatabase
 import os
 
 @click.group()
@@ -78,6 +79,19 @@ def generate_qa(personality_id):
 
     click.echo(f"Generating Q&A for {personality_id}...")
     processor.generate_qa_only(personality_dir)
+
+@main.command(name="sync-db")
+def sync_db():
+    """Sync file-based datasets to SQLite database."""
+    click.echo("Syncing database...")
+    db = SocialsDatabase()
+    try:
+        db.sync_from_filesystem()
+        click.echo("Database sync complete.")
+    except Exception as e:
+        click.echo(f"Error during sync: {e}")
+    finally:
+        db.close()
 
 if __name__ == "__main__":
     main()

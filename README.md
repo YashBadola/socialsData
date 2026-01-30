@@ -30,6 +30,11 @@ Each personality directory must contain:
   "id": "snake_case_id",
   "description": "Short bio or description.",
   "system_prompt": "Optional. A definition of the persona used for generating synthetic Q&A pairs.",
+  "era": "Optional. Historical era (e.g., '19th Century').",
+  "school": "Optional. Philosophical school or movement (e.g., 'Existentialism').",
+  "key_concepts": ["Optional. List of key concepts."],
+  "influences": ["Optional. List of influences."],
+  "influenced_by": ["Optional. List of those influenced by this figure."],
   "sources": [
     {
       "type": "book",
